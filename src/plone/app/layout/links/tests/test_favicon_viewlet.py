@@ -61,3 +61,17 @@ class TestFaviconViewletView(ViewletsTestCase, FaviconViewlet):
         settings.site_favicon = None
         mimetype = settings.site_favicon_mimetype
         self.assertEqual(mimetype, "image/vnd.microsoft.icon")
+
+
+class TestFaviconViewletRender(ViewletsTestCase):
+    layer = PLONE_APP_LAYOUT_FUNCTIONAL_TESTING
+
+    def test_render(self):
+        request = self.app.REQUEST
+        viewlet = FaviconViewlet(self.portal, request, None)
+        viewlet.update()
+        html = viewlet.render()
+        self.assertIn('rel="icon"', html)
+        self.assertIn(f'href="{self.portal.absolute_url()}/favicon.ico"', html)
+        # mask-icon is for a single color SVG, not for the favicon.
+        self.assertNotIn("mask-icon", html)

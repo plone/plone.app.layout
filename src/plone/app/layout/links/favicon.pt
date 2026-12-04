@@ -3,7 +3,4 @@
         rel="icon"
         type="${python: view.mimetype}"
   />
-  <link href="${python: view.favicon_path}"
-        rel="mask-icon"
-  />
 </tal:favicon>
