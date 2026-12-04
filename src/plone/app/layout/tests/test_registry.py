@@ -2,6 +2,8 @@ from plone.app.layout.controlpanels.registry import ControlPanelFormWrapper
 from plone.app.layout.controlpanels.registry import RecordDeleteView
 from plone.app.layout.controlpanels.registry import RecordsControlPanel
 from plone.app.layout.testing import PLONE_APP_LAYOUT_INTEGRATION_TESTING
+from plone.app.testing import setRoles
+from plone.app.testing import TEST_USER_ID
 from plone.registry import Record
 from plone.registry.field import TextLine
 from zope.component import getMultiAdapter
@@ -59,6 +61,21 @@ class TestRecordsControlPanel(unittest.TestCase):
 
         view.action_addfield(view, None)
         self.assertTrue("foobar" in registry.records)
+
+    def test_records_control_panel_repeated_b_start(self):
+        """A repeated b_start is a list: the first page."""
+        setRoles(self.portal, TEST_USER_ID, ["Manager"])
+        self.request.form["b_start"] = ["15", "30"]
+        view = RecordsControlPanel(self.portal.portal_registry, self.request)
+        view()
+        self.assertEqual(view.records.start, 1)
+
+    def test_records_control_panel_b_start_not_a_number(self):
+        setRoles(self.portal, TEST_USER_ID, ["Manager"])
+        self.request.form["b_start"] = "text"
+        view = RecordsControlPanel(self.portal.portal_registry, self.request)
+        view()
+        self.assertEqual(view.records.start, 1)
 
     def test_delete(self):
         registry = self.portal.portal_registry

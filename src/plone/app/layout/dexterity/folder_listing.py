@@ -2,6 +2,7 @@ from Acquisition import aq_inner
 from plone.app.dexterity import _
 from plone.base.batch import Batch
 from plone.base.interfaces import ISecuritySchema
+from plone.base.utils import safe_int
 from plone.registry.interfaces import IRegistry
 from Products.Five import BrowserView
 from zope.component import getMultiAdapter
@@ -18,12 +19,15 @@ class FolderView(BrowserView):
         )
         self.pas_member = getMultiAdapter((context, request), name="pas_member")
 
-        limit_display = getattr(self.request, "limit_display", None)
-        limit_display = int(limit_display) if limit_display is not None else 20
-        b_size = getattr(self.request, "b_size", None)
-        self.b_size = int(b_size) if b_size is not None else limit_display
-        b_start = getattr(self.request, "b_start", None)
-        self.b_start = int(b_start) if b_start is not None else 0
+        # A request parameter can be a list or any text: ignore what is not
+        # a positive number.
+        self.b_size = 20
+        for key in ("b_size", "limit_display"):
+            b_size = safe_int(getattr(self.request, key, None))
+            if b_size > 0:
+                self.b_size = b_size
+                break
+        self.b_start = max(safe_int(getattr(self.request, "b_start", None)), 0)
 
     def results(self, **kwargs):
         """Return a content listing based result set with contents of the

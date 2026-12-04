@@ -1,5 +1,6 @@
 from plone.autoform.form import AutoExtensibleForm
 from plone.base import PloneMessageFactory as _
+from plone.base.utils import safe_int
 from plone.memoize.view import memoize
 from plone.supermodel import model
 from Products.CMFCore.permissions import ListPortalMembers
@@ -98,6 +99,11 @@ class MemberSearchForm(AutoExtensibleForm, form.Form):
     formErrorsMessage = _("There were errors.")
 
     submitted = False
+
+    @property
+    def b_start(self):
+        # A request parameter can be a list or any text.
+        return max(safe_int(self.request.form.get("b_start")), 0)
 
     @property
     @memoize
