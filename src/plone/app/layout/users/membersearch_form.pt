@@ -28,8 +28,7 @@
                    Batch python:modules['Products.CMFPlone'].Batch;
                    DateTime python:modules['DateTime'].DateTime;
                    b_size python:12;
-                   b_start python:0;
-                   b_start request/b_start | b_start;
+                   b_start view/b_start;
                  "
         >
           <h1 class="documentFirstHeading"
@@ -45,7 +44,7 @@
 
             <tal:block condition="python: results and listing_allowed">
               <div tal:define="
-                     batch python:Batch(results, b_size, int(b_start), orphan=1);
+                     batch python:Batch(results, b_size, b_start, orphan=1);
                    ">
 
                 <strong i18n:translate="batch_x_items_matching_your_criteria">
