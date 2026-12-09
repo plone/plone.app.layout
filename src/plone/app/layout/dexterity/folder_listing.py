@@ -1,5 +1,6 @@
 from Acquisition import aq_inner
 from plone.app.dexterity import _
+from plone.app.layout.contenttypes.folder import content_filter
 from plone.base.batch import Batch
 from plone.base.interfaces import ISecuritySchema
 from plone.base.utils import safe_int
@@ -42,7 +43,7 @@ class FolderView(BrowserView):
                 sequence.
         """
         # Extra filter
-        kwargs.update(self.request.get("contentFilter", {}))
+        kwargs.update(content_filter(self.request))
         if "object_provides" not in kwargs:  # object_provides is more specific
             kwargs.setdefault("portal_type", self.friendly_types)
         kwargs.setdefault("batch", True)

@@ -11,6 +11,7 @@ from plone.base.interfaces import INavigationRoot
 from plone.base.interfaces import ISearchSchema
 from plone.base.interfaces import ISiteSchema
 from plone.base.utils import safe_text
+from plone.memoize.interfaces import ICacheChooser
 from plone.registry.interfaces import IRegistry
 from Products.CMFCore.utils import getToolByName
 from unittest.mock import patch
@@ -330,3 +331,23 @@ class SiteMapTestCase(unittest.TestCase):
 
         xml = self.uncompress(self.sitemap())
         self.assertEqual(xml.count("<loc>"), 6)
+
+    def test_page_not_a_number(self):
+        """A page that is text or a list gives an empty sitemap."""
+        for page in ("text", ["1", "2"]):
+            self.portal.REQUEST["page"] = page
+            xml = self.uncompress(self.sitemap())
+            self.assertIn("<urlset", xml)
+            self.assertEqual(xml.count("<loc>"), 0)
+
+    def test_page_zero_does_not_replace_the_cached_index(self):
+        """The sitemap of page 0 and the index are cached separately."""
+        chooser = getUtility(ICacheChooser)
+        chooser("plone.app.layout.sitemap.sitemap.generate").ramcache.invalidateAll()
+        self.portal.REQUEST["page"] = "0"
+        xml = self.uncompress(self.sitemap())
+        self.assertIn("<urlset", xml)
+
+        del self.portal.REQUEST.other["page"]
+        xml = self.uncompress(self.sitemap())
+        self.assertIn("<sitemapindex", xml)
