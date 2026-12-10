@@ -23,6 +23,8 @@
 
     <input class="searchField form-control me-2"
            id="searchGadget"
+           aria-controls="livesearch-results"
+           aria-describedby="livesearch-instructions"
            name="SearchableText"
            placeholder="Search Site"
            size="18"
