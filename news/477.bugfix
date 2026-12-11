@@ -1,0 +1,1 @@
+Remove the ``mask-icon`` link to the favicon: Safari's pinned-tab icon must be a single color SVG. @jladage
