@@ -6,6 +6,7 @@ from plone.app.registry.exportimport.handler import RegistryImporter
 from plone.autoform.form import AutoExtensibleForm
 from plone.base import PloneMessageFactory as _
 from plone.base.batch import Batch
+from plone.base.utils import safe_int
 from plone.registry import field as registry_field
 from plone.registry import Record
 from plone.registry.interfaces import IRegistry
@@ -512,5 +513,7 @@ class RecordsControlPanel(AutoExtensibleForm, form.Form):
                 self.prefixes[recordPrefix] = prefixValue
             if compare(search, prefixValue) or compare(search, record.__name__):
                 self.records.append(record)
-        self.records = Batch(self.records, 15, int(form.get("b_start", "0")), orphan=1)
+        self.records = Batch(
+            self.records, 15, max(safe_int(form.get("b_start")), 0), orphan=1
+        )
         return super().__call__()

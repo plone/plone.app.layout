@@ -4,6 +4,7 @@ from plone.app.contenttypes.behaviors.collection import ICollection
 from plone.app.contenttypes.behaviors.leadimage import ILeadImage
 from plone.app.contenttypes.interfaces import IFolder
 from plone.app.contenttypes.interfaces import IImage
+from plone.app.layout.contenttypes.folder import content_filter
 from plone.app.layout.contenttypes.folder import FolderView
 from plone.memoize.view import memoize
 
@@ -30,7 +31,7 @@ class CollectionView(FolderView):
                 sequence.
         """
         # Extra filter
-        contentFilter = dict(self.request.get("contentFilter", {}))
+        contentFilter = content_filter(self.request)
         contentFilter.update(kwargs.get("contentFilter", {}))
         kwargs.setdefault("custom_query", contentFilter)
         kwargs.setdefault("batch", True)

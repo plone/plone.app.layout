@@ -13,6 +13,7 @@ from plone.app.testing import SITE_OWNER_NAME
 from plone.app.testing import SITE_OWNER_PASSWORD
 from plone.app.testing import TEST_USER_ID
 from plone.testing.zope import Browser
+from ZPublisher.HTTPRequest import record
 
 import unittest
 
@@ -84,6 +85,72 @@ class FolderViewIntegrationTest(unittest.TestCase):
         self.assertTrue(batch.has_next)
         self.assertEqual(batch.next_item_count, 2)
 
+    def test_b_start_repeated(self):
+        """A repeated b_start is a list: start at the beginning."""
+        self.request.form["b_start"] = ["10", "20"]
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_start, 0)
+        self.assertEqual(view.batch().first, 0)
+
+    def test_b_start_int_list(self):
+        """b_start:int:list is a list too: start at the beginning."""
+        self.request.form["b_start"] = [10]
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_start, 0)
+
+    def test_b_start_not_a_number(self):
+        self.request.form["b_start"] = "text"
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_start, 0)
+
+    def test_b_start_negative(self):
+        self.request.form["b_start"] = "-5"
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_start, 0)
+
+    def test_b_size_repeated(self):
+        """A repeated b_size is a list: the default size."""
+        self.request.form["b_size"] = ["5", "6"]
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_size, 20)
+
+    def test_b_size_not_a_number(self):
+        self.request.form["b_size"] = "text"
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_size, 20)
+
+    def test_b_size_zero(self):
+        """The batch needs at least one item per page: the default size."""
+        self.request.form["b_size"] = "0"
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_size, 20)
+        self.assertEqual(view.batch().pagesize, 20)
+
+    def test_b_size_falls_back_to_limit_display(self):
+        self.request.form["b_size"] = "text"
+        self.request.form["limit_display"] = "7"
+        view = FolderView(self.portal, self.request)
+        self.assertEqual(view.b_size, 7)
+
+    def test_content_filter_record(self):
+        """contentFilter.portal_type:record=Document filters the results."""
+        self.portal.invokeFactory("News Item", "newsitem")
+        self.portal.invokeFactory("Document", "document")
+        content_filter = record()
+        content_filter.portal_type = "Document"
+        self.request.form["contentFilter"] = content_filter
+        view = FolderView(self.portal, self.request)
+        view.portal_state.friendly_types = lambda: ["Document", "News Item"]
+        self.assertEqual([item.getId() for item in view.results()], ["document"])
+
+    def test_content_filter_not_a_record(self):
+        """A contentFilter that is text or a list is ignored."""
+        self.portal.invokeFactory("Document", "document")
+        for value in ("text", ["a", "b"], ["ab"]):
+            self.request.form["contentFilter"] = value
+            view = FolderView(self.portal, self.request)
+            self.assertEqual(len(view.results()), 1)
+
 
 class FolderViewFunctionalTest(unittest.TestCase):
     layer = PLONE_APP_CONTENTTYPES_FUNCTIONAL_TESTING
@@ -144,6 +211,56 @@ class FolderViewFunctionalTest(unittest.TestCase):
             '<img src="http://nohost/plone/folder/image1/@@images',
             self.browser.contents,
         )
+
+    def test_listing_view_repeated_b_start(self):
+        """Scanners repeat b_start: the first page, not a server error."""
+        self.browser.open(self.folder_url + "/listing_view?b_start=10&b_start=20")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_listing_view_b_start_int_list(self):
+        self.browser.open(self.folder_url + "/listing_view?b_start:int:list=10")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_listing_view_b_start_not_a_number(self):
+        self.browser.open(self.folder_url + "/listing_view?b_start=text")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_listing_view_b_size_zero(self):
+        self.browser.open(self.folder_url + "/listing_view?b_size=0")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_folder_listing_repeated_b_start(self):
+        self.browser.open(self.folder_url + "/folder_listing?b_start=10&b_start=20")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_folder_listing_b_size_not_a_number(self):
+        self.browser.open(self.folder_url + "/folder_listing?b_size=text")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_folder_listing_b_size_zero(self):
+        self.browser.open(self.folder_url + "/folder_listing?b_size=0")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_listing_view_content_filter_not_a_record(self):
+        """A contentFilter that is text or a list is ignored."""
+        self.browser.open(self.folder_url + "/listing_view?contentFilter=text")
+        self.assertIn("Document 1", self.browser.contents)
+        self.browser.open(
+            self.folder_url + "/listing_view?contentFilter=a&contentFilter=b"
+        )
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_folder_listing_content_filter_not_a_record(self):
+        self.browser.open(self.folder_url + "/folder_listing?contentFilter=text")
+        self.assertIn("Document 1", self.browser.contents)
+
+    def test_collection_view_content_filter_not_a_record(self):
+        self.portal.invokeFactory("Collection", id="collection", title="My Collection")
+        import transaction
+
+        transaction.commit()
+        self.browser.open(self.portal_url + "/collection/view?contentFilter=text")
+        self.assertIn("My Collection", self.browser.contents)
 
     def test_list_item_wout_title(self):
         """In content listings, if a content object has no title use it's id."""

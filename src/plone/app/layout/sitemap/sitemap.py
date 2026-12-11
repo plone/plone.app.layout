@@ -4,6 +4,7 @@ from io import BytesIO
 from plone.base.batch import Batch
 from plone.base.interfaces import IPloneSiteRoot
 from plone.base.interfaces import ISiteSchema
+from plone.base.utils import safe_int
 from plone.memoize import ram
 from plone.registry.interfaces import IRegistry
 from Products.CMFCore.utils import getToolByName
@@ -24,7 +25,8 @@ def _render_cachekey(fun, self):
     url = self.context.absolute_url()
     catalog = getToolByName(self.context, "portal_catalog")
     counter = catalog.getCounter()
-    page = self.request.get("page", 0)
+    # Without page, generate renders the index, so it needs a key of its own.
+    page = safe_int(self.request.get("page")) if "page" in self.request else "index"
     return f"{url}/{self.filename}/{counter}/{page}"
 
 
@@ -106,10 +108,10 @@ class SiteMapView(BrowserView):
 
     def objects(self):
         items = list(self._objects())
-        page = self.request.get("page", "0")
-        page_int = int(page)
+        # A request parameter can be a list or any text.
+        page_int = safe_int(self.request.get("page"))
 
-        if page_int:
+        if page_int > 0:
             b_start = (page_int - 1) * self.BATCH_SIZE
             batch = Batch(items, start=b_start, size=self.BATCH_SIZE)
             return batch
